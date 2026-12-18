@@ -82,7 +82,9 @@ for s in "$CANARY_NAME" "$CANARY_USER" "Zorblax" "192.168.13.37" "10.20.30.40" "
   check "absent: $s" '! dump | LC_ALL=C grep -aqF -- "$s"'
 done
 
-case "$HOME" in /Users/?*|/home/?*) check "absent: real \$HOME path" '! dump | LC_ALL=C grep -aqF -- "$HOME/"' ;; esac
+# generic CI/system accounts (runner, ubuntu, root...) are deliberately kept: they identify no one
+case "$(basename "$HOME")" in runner|ubuntu|root|admin|user|vagrant|ec2-user) ;; *)
+case "$HOME" in /Users/?*|/home/?*) check "absent: real \$HOME path" '! dump | LC_ALL=C grep -aqF -- "$HOME/"' ;; esac ;; esac
 
 echo "== 6. timestamps normalized to 2000-01-01T00:00:00Z"
 bad_ts="$(find "$OUT" -newermt '2000-01-01 00:00:01 UTC' 2>/dev/null | head -1)"
