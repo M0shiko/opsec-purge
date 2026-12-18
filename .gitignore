@@ -1,0 +1,6 @@
+*_purged_*
+*.opsec-report/
+.DS_Store
+._*
+__pycache__/
+*.pyc

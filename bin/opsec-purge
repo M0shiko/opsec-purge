@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# opsec-purge CLI -- thin dispatcher over skill/opsec-purge/scripts/{purge.sh,audit.py}
+# Works standalone (no Claude required). See README.md.
+set -euo pipefail
+
+resolve() {  # follow symlinks portably (macOS has no readlink -f on old systems)
+  local p="$1"
+  while [ -L "$p" ]; do
+    local d; d="$(cd "$(dirname "$p")" && pwd -P)"
+    p="$(readlink "$p")"; case "$p" in /*) ;; *) p="$d/$p" ;; esac
+  done
+  cd "$(dirname "$p")" && pwd -P
+}
+HERE="$(resolve "${BASH_SOURCE[0]}")"
+SCRIPTS=""
+for c in "$HERE/../skill/opsec-purge/scripts" "$HERE/../share/opsec-purge/scripts" "${HOME}/.claude/skills/opsec-purge/scripts"; do
+  if [ -f "$c/purge.sh" ] && [ -f "$c/audit.py" ]; then SCRIPTS="$(cd "$c" && pwd -P)"; break; fi
+done
+[ -n "$SCRIPTS" ] || { echo "opsec-purge: cannot locate purge.sh/audit.py (reinstall with install.sh)" >&2; exit 1; }
+
+py() {
+  local c
+  for c in python3 python; do
+    if command -v "$c" >/dev/null 2>&1 && PYTHONUTF8=1 "$c" -I -S -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>/dev/null; then
+      PYTHONUTF8=1 exec "$c" -I -S "$SCRIPTS/audit.py" "$@"
+    fi
+  done
+  echo "opsec-purge: python3 >= 3.8 is required for the audit" >&2; exit 1
+}
+
+usage() {
+cat <<'END_OF_HELP'
+opsec-purge -- remove cyber breadcrumbs from a COPY of files before you share them
+
+USAGE
+  opsec-purge <path> [options]            purge into <path>_purged_<UTC> (same as 'purge')
+  opsec-purge purge   <path> [options]    full purge + automatic audit
+  opsec-purge check   <path> [options]    read-only audit of ANY folder (what would leak?)
+  opsec-purge rescrub <purged_dir> [opts] re-run content layers after manual edits
+  opsec-purge package <purged_dir> --archive zip|tgz [--archive-name NAME]
+  opsec-purge doctor                      show which optional tools are installed
+  opsec-purge version
+
+  Options are passed through: see 'opsec-purge purge --help' and 'opsec-purge check --help'.
+END_OF_HELP
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  ""|-h|--help|help) usage ;;
+  version|--version) bash "$SCRIPTS/purge.sh" --version ;;
+  purge)   shift; exec bash "$SCRIPTS/purge.sh" "$@" ;;
+  rescrub) shift; exec bash "$SCRIPTS/purge.sh" --rescrub "$@" ;;
+  package) shift; exec bash "$SCRIPTS/purge.sh" --package "$@" ;;
+  check|audit) shift; py "$@" ;;
+  doctor)
+    for t in python3 git exiftool qpdf mat2 gitleaks git-filter-repo ffmpeg zip tar; do
+      if command -v "$t" >/dev/null 2>&1; then printf '  [+] %-16s %s\n' "$t" "$(command -v "$t")"
+      else printf '  [-] %-16s missing\n' "$t"; fi
+    done
+    echo; echo "  install all (macOS):  brew install exiftool qpdf mat2 gitleaks git-filter-repo ffmpeg"
+    echo "  install all (Debian): sudo apt install libimage-exiftool-perl qpdf mat2 gitleaks git-filter-repo ffmpeg" ;;
+  -*) exec bash "$SCRIPTS/purge.sh" "$@" ;;
+  *)  exec bash "$SCRIPTS/purge.sh" "$@" ;;
+esac

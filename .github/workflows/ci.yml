@@ -1,0 +1,29 @@
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        tools: [minimal, full]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install optional tools (full)
+        if: matrix.tools == 'full' && runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libimage-exiftool-perl qpdf mat2 git-filter-repo ffmpeg shellcheck zip
+      - name: Install optional tools (full, macOS)
+        if: matrix.tools == 'full' && runner.os == 'macOS'
+        run: brew install exiftool qpdf gitleaks git-filter-repo shellcheck
+      - name: Lint
+        run: make lint
+      - name: End-to-end tests
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@example.invalid
+          make test
