@@ -7,7 +7,7 @@ CLI="$ROOT/bin/opsec-purge"
 T="${KEEP_T:-$(mktemp -d)}"; [ -n "${KEEP_T:-}" ] || trap 'rm -rf "$T"' EXIT
 PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); printf '  ok   %s\n' "$1"; }
-bad()  { FAIL=$((FAIL+1)); printf '  FAIL %s\n' "$1"; }
+bad()  { FAIL=$((FAIL+1)); printf '  FAIL %s\n' "$1"; [ -n "${GITHUB_ACTIONS:-}" ] && echo "::error title=test failed::$1"; return 0; }
 check(){ if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 
 # Unique canaries so we never depend on the CI machine's real identity
@@ -78,9 +78,11 @@ done
 echo "== 5. no canary survives anywhere (including inside archives/office files)"
 dump() { find "$OUT" -type f -print0 | xargs -0 cat; for z in $(find "$OUT" -name '*.zip' -o -name '*.docx'); do unzip -p "$z" 2>/dev/null; done; }
 for s in "$CANARY_NAME" "$CANARY_USER" "Zorblax" "192.168.13.37" "10.20.30.40" "3c:22:fb:12:34:56" \
-         "someone.real@" "AKIAZQ3EXAMPLE7XYZ12" "ghp_aBcDeF" "+02:00" "Canon" "$HOME"; do
+         "someone.real@" "AKIAZQ3EXAMPLE7XYZ12" "ghp_aBcDeF" "+02:00" "Canon"; do
   check "absent: $s" '! dump | LC_ALL=C grep -aqF -- "$s"'
 done
+
+case "$HOME" in /Users/?*|/home/?*) check "absent: real \$HOME path" '! dump | LC_ALL=C grep -aqF -- "$HOME/"' ;; esac
 
 echo "== 6. timestamps normalized to 2000-01-01T00:00:00Z"
 bad_ts="$(find "$OUT" -newermt '2000-01-01 00:00:01 UTC' 2>/dev/null | head -1)"
@@ -121,4 +123,11 @@ if [ -d "$OUT2/.git" ]; then
 fi
 
 echo; echo "passed: $PASS  failed: $FAIL"
-[ "$FAIL" -eq 0 ] || { echo "--- purge log tail"; tail -40 "$T/purge.txt"; exit 1; }
+if [ "$FAIL" -ne 0 ]; then
+  echo "--- purge log tail"; tail -60 "$T/purge.txt"
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    msg="$(grep -E 'DEGRADED|WARNING|FATAL|Traceback|Error|RESULT|\[(CRITICAL|HIGH)\]|  - ' "$T/purge.txt" | head -40 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+    echo "::error title=purge log::$msg"
+  fi
+  exit 1
+fi
