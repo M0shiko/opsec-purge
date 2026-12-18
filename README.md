@@ -1,6 +1,30 @@
-# opsec-purge
+<div align="center">
+
+# 🧹 opsec-purge
 
 **Share files without the hidden trail that leads back to you.**
+
+Strip EXIF/GPS, timezones, author names, home paths, hostnames, private IPs, secrets and git history<br>
+from a *copy* of your files, then prove it with a forensic audit.
+
+[![GitHub stars](https://img.shields.io/github/stars/M0shiko/opsec-purge?style=for-the-badge&logo=github&color=yellow)](https://github.com/M0shiko/opsec-purge/stargazers)
+[![Forks](https://img.shields.io/github/forks/M0shiko/opsec-purge?style=for-the-badge&logo=github)](https://github.com/M0shiko/opsec-purge/network/members)
+[![CI](https://img.shields.io/github/actions/workflow/status/M0shiko/opsec-purge/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=tests)](https://github.com/M0shiko/opsec-purge/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](LICENSE)
+
+[![Version](https://img.shields.io/badge/version-1.1.0-8A2BE2?style=flat-square)](CHANGELOG.md)
+[![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey?style=flat-square&logo=apple)](#quick-start)
+[![Bash](https://img.shields.io/badge/bash-3.2%2B-4EAA25?style=flat-square&logo=gnubash&logoColor=white)](skill/opsec-purge/scripts/purge.sh)
+[![Python](https://img.shields.io/badge/python-3.8%2B%20stdlib-3776AB?style=flat-square&logo=python&logoColor=white)](skill/opsec-purge/scripts/audit.py)
+[![Claude Code Skill](https://img.shields.io/badge/Claude%20Code-skill-D97757?style=flat-square&logo=anthropic&logoColor=white)](skill/opsec-purge/SKILL.md)
+[![No network](https://img.shields.io/badge/network-zero%20uploads-success?style=flat-square)](#safety-design)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](CONTRIBUTING.md)
+
+[Quick start](#quick-start) · [What it removes](#what-it-removes) · [Safety](#safety-design) · [Limits](#what-it-cannot-do-read-this) · [Report a leak](SECURITY.md)
+
+</div>
+
+---
 
 Every file you post online can carry invisible "cyber breadcrumbs": the GPS location in a photo,
 your timezone in a PDF, your real name in a Word document, `/Users/yourname` in a log, your
@@ -19,7 +43,7 @@ your folder ──► copy ──► deterministic purge ──► (Claude conte
 ## Quick start
 
 ```bash
-git clone https://github.com/<you>/opsec-purge.git && cd opsec-purge
+git clone https://github.com/M0shiko/opsec-purge.git && cd opsec-purge
 ./install.sh                    # CLI (~/.local/bin/opsec-purge) + Claude skill (~/.claude/skills)
 
 opsec-purge check ~/Desktop/to-share         # read-only: what would leak?
@@ -96,3 +120,13 @@ Found a trace that survives while the audit says PASS? That's a security bug. Se
 New vectors need a canary test plus a detector. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 MIT licensed. See [LICENSE](LICENSE).
+
+<div align="center">
+
+### ⭐ Star history
+
+[![Star History Chart](https://api.star-history.com/svg?repos=M0shiko/opsec-purge&type=Date)](https://star-history.com/#M0shiko/opsec-purge&Date)
+
+**If opsec-purge kept a breadcrumb off the internet for you, leave a ⭐. It helps others find it.**
+
+</div>
